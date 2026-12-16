@@ -74,7 +74,7 @@ devconnect/
 ### 1. Clone the repository
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone https://github.com/404RiyaFound/DevConnect.git
 cd devconnect
 ```
 
@@ -146,21 +146,48 @@ Base URL: `http://localhost:8080`
 
 ## Data Transfer Objects (DTOs)
 
-The application uses DTOs to separate API request/response structures from database entities.
+Controllers accept request DTOs and return response DTOs; persistence entities are not exposed by the API.
 
-Developer DTOs:
-- `CreateDeveloperRequestDTO`
-- `UpdateDeveloperRequestDTO`
-- `PatchDeveloperRequestDTO`
-- `DeveloperResponseDTO`
+### Developer requests
 
-Project DTOs:
-- `CreateProjectRequestDTO`
-- `UpdateProjectRequestDTO`
-- `PatchProjectRequestDTO`
-- `ProjectResponseDTO`
+`POST /api/v1/developers` and `PUT /api/v1/developers/{id}` use the same fields. PUT replaces the developer's editable values and skills, so send the complete intended representation.
 
-PATCH requests update only the supplied fields. Omitted or null fields are treated as unchanged, while explicitly supplied empty relationship lists can clear existing associations.
+| Field | Type | Meaning |
+|---|---|---|
+| `name` | string | Developer name; required, 2–100 characters. |
+| `email` | string | Required email address. |
+| `phoneNumber` | string | Required phone number in international `+` format. |
+| `bio` | string | Required biography, up to 2,000 characters. |
+| `githubUrl` | string | Optional GitHub URL. |
+| `linkedInUrl` | string | Optional LinkedIn URL. |
+| `yearsOfExperience` | number | Required; from 0 to 60. |
+| `skills` | array of strings | Skill names; defaults to an empty list. |
+
+`PATCH /api/v1/developers/{id}` accepts the same fields, all optional. Only supplied non-null values are changed. `skills: []` clears the skills; omitted or `null` skills leave them unchanged. Since omitted and explicit `null` values are treated the same, PATCH cannot clear a nullable scalar field by sending `null`.
+
+### Project requests
+
+`POST /api/v1/projects` and `PUT /api/v1/projects/{id}` use these fields. PUT replaces editable project values and both relationship lists; send the complete intended representation.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `projectTitle` | string | Project title. |
+| `description` | string | Project description. |
+| `ownerId` | number | ID of the existing developer who owns the project; required. |
+| `techStack` | array of strings | Technology/skill names; defaults to an empty list. |
+| `githubUrl` | string | Project GitHub URL. |
+| `memberIds` | array of numbers | IDs of existing project members; defaults to an empty list. The owner is not added as a separate member. |
+
+`PATCH /api/v1/projects/{id}` accepts the same fields, all optional. Omitted or `null` fields leave the current value unchanged. Empty `techStack` or `memberIds` lists clear those relationships. The owner must be supplied as an existing developer ID when creating a project.
+
+### Responses
+
+| DTO | Fields |
+|---|---|
+| `DeveloperResponseDTO` | `id`, `name`, `email`, `phoneNumber`, `bio`, `yearsOfExperience`, `githubUrl`, `linkedinUrl`, `skills` (skill names), `activeProjectCount`, `createdAt`, `updatedAt`. IDs and timestamps are server managed. |
+| `ProjectResponseDTO` | `projectId`, `projectTitle`, `description`, `ownerId`, `ownerName`, `githubUrl`, `techStack` (skill names), `memberIds`, `createdAt`. IDs and timestamps are server managed. |
+
+Relationship data is represented by skill names and developer IDs or a bounded owner summary, rather than nested entity graphs.
 
 ## Testing
 
